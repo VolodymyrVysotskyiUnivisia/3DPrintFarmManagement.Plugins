@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../3DPrintFarmManagement.Shared/3DPrintFarmManagement.Shared.shproj" Id="b4185c3e-c931-4251-90ed-65ff3ff97834" />
+  <Project Path="3DPrintFarmManagement.Plugins.csproj" />
+</Solution>
