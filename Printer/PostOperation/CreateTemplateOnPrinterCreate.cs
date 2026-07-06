@@ -32,19 +32,15 @@ namespace PrintFarmManagement
                     tracer.Trace("Start of CreateTemplateOnPrinterCreate - {0}", DateTime.UtcNow);
 
                     var printer = Extentions.GetMergedEntity(entity, context, PreImageName);
+                    var printerName = printer.GetAttributeValue<string>(U1_Printer.Fields.U1_Name);
                     var printerSize = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_BedSize);
                     var printeIsMultiColor = printer.GetAttributeValue<bool>(U1_Printer.Fields.U1_SupportsMultiColor);
 
                     var template = new Entity(U1_Template.EntityLogicalName);
 
-                    template[U1_Printer.Fields.U1_Name] = printer.Contains(U1_Printer.Fields.U1_Name) 
-                                                            ? printer.GetAttributeValue<string>(U1_Printer.Fields.U1_Name) 
-                                                            : "New printer";
-
+                    template[U1_Printer.Fields.U1_Name] = printerName;
                     template[U1_Template.Fields.U1_Size] = printerSize;
                     template[U1_Template.Fields.U1_IsMultiColor] = printeIsMultiColor;
-              
-
                     template[U1_Template.Fields.U1_Printer] = new EntityReference(entity.LogicalName, entity.Id);
 
                     service.Create(template);

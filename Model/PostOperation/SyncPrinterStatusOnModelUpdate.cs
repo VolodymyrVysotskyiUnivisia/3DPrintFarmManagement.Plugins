@@ -19,7 +19,7 @@ namespace PrintFarmManagement
             // Stage - Post-Operation (40)
             // Trigger fields - statuscode
             // Image - PreImage (Alias: SyncPrinterStatusOnModelUpdatePreImage, Fields: u1_printer)
-            // Description:
+            // Description: Synchronizes the status of the printer based on the update to the model's status
             var tracer = serviceProvider.Get<ITracingService>();
             var context = serviceProvider.Get<IPluginExecutionContext>();
             var serviceFactory = serviceProvider.Get<IOrganizationServiceFactory>();

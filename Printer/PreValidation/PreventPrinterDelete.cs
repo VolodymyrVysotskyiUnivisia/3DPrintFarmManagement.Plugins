@@ -4,6 +4,7 @@ using Microsoft.Xrm.Sdk.Extensions;
 using Microsoft.Xrm.Sdk.Query;
 using PrintFarmManagement.Shared.Helpers;
 using System;
+using System.IdentityModel.Metadata;
 
 namespace PrintFarmManagement
 {
@@ -20,32 +21,14 @@ namespace PrintFarmManagement
 
             if (context.InputParameters.Contains(Constants.Target) && context.InputParameters[Constants.Target] is EntityReference entityReference)
             {
-                if (entityReference.LogicalName != U1_Printer.EntityLogicalName) return;
-
                 try
                 {
                     tracer.Trace("Start of PreventPrinterDelete - {0}", DateTime.UtcNow);
 
-                    if (!context.PreEntityImages.Contains(PreImagePrinter))
-                    {
-                        throw new InvalidPluginExecutionException("Configuration error: PreImage Alias mismatch or missing.");
-                    }
+                    var printer = context.PreEntityImages[PreImagePrinter];
+                    var statusCode = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.StatusCode);
 
-                    U1_Printer printer = context.PreEntityImages[PreImagePrinter].ToEntity<U1_Printer>();
-
-                    QueryExpression query = new QueryExpression(U1_Model.EntityLogicalName)
-                    {
-                        ColumnSet = new ColumnSet(U1_Model.Fields.Id),
-                    };
-
-                    query.Criteria.AddCondition(U1_Model.Fields.U1_Printer, ConditionOperator.Equal, printer.Id);
-                    query.Criteria.AddCondition(U1_Model.Fields.StatusCode, ConditionOperator.Equal, (int)U1_Model_StatusCode.InQueue);
-
-                    EntityCollection result = service.RetrieveMultiple(query);
-
-                    tracer.Trace("Printer Status: {0}, Models in queue: {1}", printer.StatusCode, result.Entities.Count);
-
-                    if (printer.StatusCode == U1_Printer_StatusCode.Busy || result.Entities.Count > 0)
+                    if (statusCode.Value == (int)U1_Printer_StatusCode.Busy || GetModelCountInQueue(service, printer.Id) > 0)
                     {
                         tracer.Trace("Block.");
                         throw new InvalidPluginExecutionException("Stop! Cannot delete a printer that is currently running or has models in the queue. Cancel all orders first.");
@@ -63,6 +46,22 @@ namespace PrintFarmManagement
                     throw new InvalidPluginExecutionException(Constants.UnexpectedErrorMassage);
                 }
             }
+        }
+
+        public int GetModelCountInQueue(IOrganizationService service, Guid printerId)
+        {
+            QueryExpression query = new QueryExpression(U1_Model.EntityLogicalName)
+            {
+                Criteria = new FilterExpression(LogicalOperator.And)
+                {
+                    Conditions ={
+                        new ConditionExpression(U1_Model.Fields.U1_Printer, ConditionOperator.Equal, printerId),
+                        new ConditionExpression(U1_Model.Fields.StatusCode, ConditionOperator.Equal, (int)U1_Model_StatusCode.InQueue)
+                    }
+                },
+            };
+            EntityCollection result = service.RetrieveMultiple(query);
+            return result.Entities.Count;
         }
     }
 }

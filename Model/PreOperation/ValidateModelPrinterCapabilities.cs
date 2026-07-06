@@ -49,7 +49,6 @@ namespace PrintFarmManagement
                     }
 
                     Entity printerRecord = GetPrinterById(service, printerRef.Id);
-
                     var printerSupportsColor = printerRecord.GetAttributeValue<bool>(U1_Printer.Fields.U1_SupportsMultiColor);
                     var printerBedSize = printerRecord.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_BedSize);
                     tracer.Trace("Printer supports multi-color: {0}", printerSupportsColor);
@@ -59,22 +58,12 @@ namespace PrintFarmManagement
                         tracer.Trace("Validation Failed: Multi-color mismatch.");
                         throw new InvalidPluginExecutionException("Error: The model requires multi-color printing, but the selected printer does not support it!");
                     }
-
-                    if (size != null && printerRecord.Contains(U1_Printer.Fields.U1_BedSize))//-----
+                    if (size.Value > printerBedSize.Value)
                     {
-                        var modelSizeValue = size.Value;
-                        var printerSizeValue = printerBedSize.Value;
-
-                        tracer.Trace("Model Size: {0}, Printer Size: {1}", modelSizeValue, printerSizeValue);
-
-                        if (modelSizeValue > printerSizeValue)
-                        {
-                            tracer.Trace("Validation Failed: Size mismatch.");
-                            throw new InvalidPluginExecutionException("Error: The size of the model exceeds the dimensions of the bed of the selected printer!");
-                        }
+                        tracer.Trace("Validation Failed: Size mismatch.");
+                        throw new InvalidPluginExecutionException("Error: The size of the model exceeds the dimensions of the bed of the selected printer!");
                     }
 
-                    tracer.Trace("Validation passed successfully.");
                     tracer.Trace("=== End of ValidateModelPrinterCapabilities ===");
                 }
                 catch (InvalidPluginExecutionException)
