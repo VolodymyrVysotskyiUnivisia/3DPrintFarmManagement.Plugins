@@ -29,7 +29,6 @@ namespace PrintFarmManagement
                     // Trigger fields - statuscode
                     // Image - PreImage (Alias: SyncPrinterStatusOnModelUpdatePreImage, Fields: u1_printer)
                     // Description:
-                    // Synchronizes the parent Printer's status (Busy/Free) based on the Model's current print status (Printing/Completed).
                     tracer.Trace("Start of SyncPrinterStatusOnModelUpdate - {0}", DateTime.UtcNow);
                         
                     var model = Extentions.GetMergedEntity(entity, context, SyncPrinterStatusOnModelUpdatePreImage).ToEntity<U1_Model>();
