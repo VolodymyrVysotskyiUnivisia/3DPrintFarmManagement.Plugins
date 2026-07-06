@@ -4,6 +4,7 @@ using Microsoft.Xrm.Sdk.Extensions;
 using PrintFarmManagement;
 using PrintFarmManagement.Shared.Helpers;
 using System;
+using System.IdentityModel.Protocols.WSTrust;
 
 namespace PrintFarmManagement
 {
@@ -13,6 +14,12 @@ namespace PrintFarmManagement
 
         public void Execute(IServiceProvider serviceProvider)
         {
+            // Order - 1
+            // Message - Update
+            // Stage - Post-Operation (40)
+            // Trigger fields - statuscode
+            // Image - PreImage (Alias: SyncPrinterStatusOnModelUpdatePreImage, Fields: u1_printer)
+            // Description:
             var tracer = serviceProvider.Get<ITracingService>();
             var context = serviceProvider.Get<IPluginExecutionContext>();
             var serviceFactory = serviceProvider.Get<IOrganizationServiceFactory>();
@@ -20,22 +27,20 @@ namespace PrintFarmManagement
 
             if (context.InputParameters.Contains(Constants.Target) && context.InputParameters[Constants.Target] is Entity)
             {
-                var entity = (Entity)context.InputParameters[Constants.Target];     
+                var entity = (Entity)context.InputParameters[Constants.Target];
+
                 try
                 {
-                    // Order - 1
-                    // Message - Update
-                    // Stage - Post-Operation (40)
-                    // Trigger fields - statuscode
-                    // Image - PreImage (Alias: SyncPrinterStatusOnModelUpdatePreImage, Fields: u1_printer)
-                    // Description:
-                    tracer.Trace("Start of SyncPrinterStatusOnModelUpdate - {0}", DateTime.UtcNow);
-                        
-                    var model = Extentions.GetMergedEntity(entity, context, SyncPrinterStatusOnModelUpdatePreImage).ToEntity<U1_Model>();
-                    var statusCode = model.GetAttributeValue<int>(U1_Model.Fields.StatusCode);
+                    var model = Extentions.GetMergedEntity(entity, context, SyncPrinterStatusOnModelUpdatePreImage);
+                    var statusCode = model.GetAttributeValue<OptionSetValue>(U1_Model.Fields.StatusCode);
 
-                    if (!statusCode.Equals(U1_Model_StatusCode.Printing) &&
-                        !statusCode.Equals(U1_Model_StatusCode.Completed))
+                    if (statusCode == null)
+                    {
+                        return;
+                    }
+
+                    if (statusCode.Value != (int)U1_Model_StatusCode.Printing
+                        && statusCode.Value != (int)U1_Model_StatusCode.Completed)
                     {
                         return;
                     }
@@ -44,32 +49,42 @@ namespace PrintFarmManagement
 
                     if (printerRef == null)
                     {
-                        tracer.Trace("The model is not bound to any printer. Nothing to update.");
                         return;
                     }
 
-                    tracer.Trace("Printer ID: {0}", printerRef.Id);
-
                     var printerToUpdate = new Entity(printerRef.LogicalName, printerRef.Id);
 
-                    if (statusCode.Equals(U1_Model_StatusCode.Printing))
+                    if (statusCode.Value == (int)U1_Model_StatusCode.Printing)
                     {
-                        printerToUpdate[U1_Printer.Fields.StatusCode] = U1_Printer_StatusCode.Busy;
+                        printerToUpdate[U1_Printer.Fields.StatusCode] = new OptionSetValue((int)U1_Printer_StatusCode.Busy);
                     }
-                    else if (statusCode.Equals(U1_Model_StatusCode.Completed))
+                    else if (statusCode.Value == (int)U1_Model_StatusCode.Completed)
                     {
-                        printerToUpdate[U1_Printer.Fields.StatusCode] = U1_Printer_StatusCode.Free;
+                        printerToUpdate[U1_Printer.Fields.StatusCode] = new OptionSetValue((int)U1_Printer_StatusCode.Free);
                     }
 
                     service.Update(printerToUpdate);
 
-                    tracer.Trace("End of SyncPrinterStatusOnModelUpdate - {0}", DateTime.UtcNow);
+                    tracer.Trace("END: SyncPrinterStatusOnModelUpdate completed at {0}", DateTime.UtcNow);
                 }
                 catch (Exception ex)
                 {
-                    tracer.Trace("Plugin Exception: {0}", ex.ToString());
+                    tracer.Trace("EXCEPTION CAUGHT in SyncPrinterStatusOnModelUpdate!");
+                    tracer.Trace("Exception Type: {0}", ex.GetType().Name);
+                    tracer.Trace("Message: {0}", ex.Message);
+                    tracer.Trace("StackTrace: {0}", ex.StackTrace);
+
+                    if (ex.InnerException != null)
+                    {
+                        tracer.Trace("Inner Exception Message: {0}", ex.InnerException.Message);
+                    }
+
                     throw new InvalidPluginExecutionException(Constants.UnexpectedErrorMassage);
                 }
+            }
+            else
+            {
+                tracer.Trace("SKIP: Context InputParameters does not contain 'Target' or it is not of type Entity.");
             }
         }
     }

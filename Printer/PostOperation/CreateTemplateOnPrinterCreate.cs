@@ -32,7 +32,7 @@ namespace PrintFarmManagement
                     tracer.Trace("Start of CreateTemplateOnPrinterCreate - {0}", DateTime.UtcNow);
 
                     var printer = Extentions.GetMergedEntity(entity, context, PreImageName);
-                    var printerSize = printer.GetAttributeValue<OptionalAttribute>(U1_Printer.Fields.U1_BedSize);
+                    var printerSize = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_BedSize);
                     var printeIsMultiColor = printer.GetAttributeValue<bool>(U1_Printer.Fields.U1_SupportsMultiColor);
 
                     var template = new Entity(U1_Template.EntityLogicalName);

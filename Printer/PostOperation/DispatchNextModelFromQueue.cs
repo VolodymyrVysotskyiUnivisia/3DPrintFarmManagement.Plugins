@@ -36,9 +36,10 @@ namespace PrintFarmManagement
                     // Image - PreImage (Alias: DispatchNextModelFromQueuePreImage, Fields: statuscode)
 
                     tracer.Trace("Start of PluginName - {0}", DateTime.UtcNow);
-                    var printer = Extentions.GetMergedEntity(entity, context, PreImageName).ToEntity<U1_Printer>();
+                    var printer = Extentions.GetMergedEntity(entity, context, PreImageName);
+                    var statusCode = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.StatusCode);
 
-                    if (printer.StatusCode != U1_Printer_StatusCode.Free)
+                    if (statusCode.Value != (int)U1_Printer_StatusCode.Free)
                     {
                         return;
                     }
@@ -48,6 +49,7 @@ namespace PrintFarmManagement
                     {
                         return;
                     }
+
                     var finalModel = new U1_Model
                     {
                         Id = nextModel.Id,
@@ -70,21 +72,21 @@ namespace PrintFarmManagement
             QueryExpression query = new QueryExpression(U1_Model.EntityLogicalName)
             {
                 ColumnSet = new ColumnSet(U1_Model.Fields.Id),
-                TopCount = 1
+                TopCount = 1,
+                Criteria = new FilterExpression(LogicalOperator.And)
+                {
+                    Conditions = {
+                     new ConditionExpression(U1_Model.Fields.U1_Printer,ConditionOperator.Equal,printerId),
+                     new ConditionExpression(U1_Model.Fields.StatusCode, ConditionOperator.Equal,(int)U1_Model_StatusCode.InQueue)
+                    }
+                },
+                Orders = {
+                        new OrderExpression(U1_Model.Fields.U1_QueuedOn,OrderType.Ascending)
+                    }
             };
 
-            query.Criteria.AddCondition(U1_Model.Fields.U1_Printer, ConditionOperator.Equal, printerId);
-            query.Criteria.AddCondition(U1_Model.Fields.StatusCode, ConditionOperator.Equal, (int)U1_Model_StatusCode.InQueue);
-            query.AddOrder(U1_Model.Fields.U1_QueuedOn, OrderType.Ascending);
-
             EntityCollection result = service.RetrieveMultiple(query);
-
-            if (result.Entities.Count == 0)
-            {
-                return null;
-            }
-            return result.Entities.First();
-
+            return result.Entities.FirstOrDefault();
         }
     }
 }

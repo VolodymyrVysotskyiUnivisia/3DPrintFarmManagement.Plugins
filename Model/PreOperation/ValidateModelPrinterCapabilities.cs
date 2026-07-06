@@ -38,7 +38,6 @@ namespace PrintFarmManagement
                     tracer.Trace("=== Start of ValidateModelPrinterCapabilities ===");
 
                     var model = Extentions.GetMergedEntity(entity, context, ValidateModelPrinterCapabilitiesPreImage);
-
                     var printerRef = model.GetAttributeValue<EntityReference>(U1_Model.Fields.U1_Printer);
                     var size = model.GetAttributeValue<OptionSetValue>(U1_Model.Fields.U1_Size);
                     var isMultiColor = model.GetAttributeValue<bool>(U1_Model.Fields.U1_IsMultiColor);
@@ -49,13 +48,10 @@ namespace PrintFarmManagement
                         return;
                     }
 
-                    Entity printerRecord = service.Retrieve(
-                        printerRef.LogicalName,
-                        printerRef.Id,
-                        new ColumnSet(U1_Printer.Fields.U1_BedSize, U1_Printer.Fields.U1_SupportsMultiColor)
-                    );
+                    Entity printerRecord = GetPrinterById(service, printerRef.Id);
 
                     var printerSupportsColor = printerRecord.GetAttributeValue<bool>(U1_Printer.Fields.U1_SupportsMultiColor);
+                    var printerBedSize = printerRecord.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_BedSize);
                     tracer.Trace("Printer supports multi-color: {0}", printerSupportsColor);
 
                     if (isMultiColor == true && printerSupportsColor == false)
@@ -64,11 +60,10 @@ namespace PrintFarmManagement
                         throw new InvalidPluginExecutionException("Error: The model requires multi-color printing, but the selected printer does not support it!");
                     }
 
-
-                    if (size != null && printerRecord.Contains(U1_Printer.Fields.U1_BedSize))
+                    if (size != null && printerRecord.Contains(U1_Printer.Fields.U1_BedSize))//-----
                     {
-                        int modelSizeValue = size.Value;
-                        int printerSizeValue = printerRecord.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_BedSize).Value;
+                        var modelSizeValue = size.Value;
+                        var printerSizeValue = printerBedSize.Value;
 
                         tracer.Trace("Model Size: {0}, Printer Size: {1}", modelSizeValue, printerSizeValue);
 
@@ -92,6 +87,16 @@ namespace PrintFarmManagement
                     throw new InvalidPluginExecutionException(Constants.UnexpectedErrorMassage);
                 }
             }
+        }
+
+        private Entity GetPrinterById(IOrganizationService service, Guid printerId)
+        {
+            var printer = service.Retrieve(
+                        U1_Printer.EntityLogicalName,
+                        printerId,
+                        new ColumnSet(U1_Printer.Fields.U1_BedSize, U1_Printer.Fields.U1_SupportsMultiColor)
+                        );
+            return printer;
         }
     }
 }
