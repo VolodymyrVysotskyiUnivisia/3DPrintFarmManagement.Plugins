@@ -22,6 +22,14 @@ namespace PrintFarmManagement
                 var entity = (Entity)context.InputParameters[Constants.Target];
                 try
                 {
+                    // Order - 1
+                    // Message - Create
+                    // Stage - Post-Operation (40)
+                    // Trigger fields - None (Create event executes for the entire record)
+                    // Image - PreImage (Alias: SetMultiColorOnMaterialAddPreImage, Fields: u1_model)
+                    // Description:
+                    // Monitors the creation of model-material relations. If a model aggregates 2 or more materials,
+                    // it automatically sets the 'u1_ismulticolor' flag on the parent model record to true.
                     tracer.Trace("Start of PluginName - {0}", DateTime.UtcNow);
 
                     var modelMaterial = Extentions.GetMergedEntity(entity, context, PreImageEntity);

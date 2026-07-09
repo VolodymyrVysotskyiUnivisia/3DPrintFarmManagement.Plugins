@@ -24,6 +24,13 @@ namespace PrintFarmManagement
                 var entity = (Entity)context.InputParameters[Constants.Target];
                 try
                 {
+                    // Order - 1
+                    // Message - Create Update
+                    // Stage - Pre-Validation (10)
+                    // Trigger fields - u1_modelstatus
+                    // Image - PreImage (Alias: ValidateMaterialBeforePrintPreImage, Fields: u1_modelstatus, u1_modelweightg)
+                    // Description:
+                    // Validates if the selected material spool contains enough filament weight before the model transitions to the 'Printing' state.
                     tracer.Trace("Start of PluginName - {0}", DateTime.UtcNow);
 
                     var model = Extentions.GetMergedEntity(entity, context, PreImageEntity);

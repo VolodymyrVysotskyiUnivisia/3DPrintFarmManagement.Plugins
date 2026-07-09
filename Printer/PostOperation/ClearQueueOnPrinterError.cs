@@ -25,6 +25,14 @@ namespace PrintFarmManagement
                 var entity = (Entity)context.InputParameters[Constants.Target];
                 try
                 {
+                    // Order - 1
+                    // Message - Update
+                    // Stage - Post-Operation (40)
+                    // Trigger fields - u1_printerstatus
+                    // Image - PreImage (Alias: ClearQueueOnPrinterErrorPreImage, Fields: u1_printerstatus, u1_bedsize, u1_supportsmulticolor)
+                    // Description:
+                    // Automatically detects printer failures. Reroutes pending model queues to identical free hardware resources
+                    // and updates printer allocation statuses dynamically.
                     tracer.Trace("Start of PluginName - {0}", DateTime.UtcNow);
                     var printer = Extentions.GetMergedEntity(entity, context, PreImageName);
                     var printerStatus = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_PrinterStatus);

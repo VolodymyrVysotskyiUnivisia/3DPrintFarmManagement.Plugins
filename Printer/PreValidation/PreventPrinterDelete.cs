@@ -23,6 +23,14 @@ namespace PrintFarmManagement
             {
                 try
                 {
+                    // Order - 1
+                    // Message - Delete
+                    // Stage - Pre-Validation (10)
+                    // Trigger fields - None (Delete operation executes on the entire record destruction)
+                    // Image - PreEntityImage (Alias: PreventPrinterDeletePreImage, Fields: u1_printerstatus)
+                    // Description:
+                    // Data integrity gatekeeper. Intercepts the deletion transaction and validates hardware status/queue length 
+                    // before allowing the database to remove the hardware record.
                     tracer.Trace("Start of PreventPrinterDelete - {0}", DateTime.UtcNow);
 
                     var printer = context.PreEntityImages[PreImagePrinter];

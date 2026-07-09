@@ -3,11 +3,6 @@ using Microsoft.Xrm.Sdk.Extensions;
 using Microsoft.Xrm.Sdk.Query;
 using PrintFarmManagement.Shared.Helpers;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.Remoting.Messaging;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace PrintFarmManagement
 {
@@ -26,6 +21,14 @@ namespace PrintFarmManagement
                 var entity = (Entity)context.InputParameters[Constants.Target];
                 try
                 {
+                    // Order - 1
+                    // Message - Update
+                    // Stage - Post-Operation (40)
+                    // Trigger fields - u1_modelstatus
+                    // Image - PreImage (Alias: DeductMaterialWeightOnModelCompletionPreImage, Fields: u1_modelstatus, u1_ismulticolor, u1_modelweightg)
+                    // Description:
+                    // Automatically deducts the used material weight from the associated spool's balance when a single-color model print is successfully completed.
+
                     tracer.Trace("Start of PluginName - {0}", DateTime.UtcNow);
 
                     var model = Extentions.GetMergedEntity(entity, context, PreImageName);
