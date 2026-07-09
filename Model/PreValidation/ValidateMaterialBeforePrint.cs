@@ -1,6 +1,7 @@
 ﻿using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Extensions;
 using PrintFarmManagement.Shared.Helpers;
+using PrintFarmManagement.Shared.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace PrintFarmManagement
 {
-    public class ValidateMaterialBeforePrint: IPlugin
+    public class ValidateMaterialBeforePrint : IPlugin
     {
         private const string PreImageEntity = "ValidateMaterialBeforePrintPreImage";
         public void Execute(IServiceProvider serviceProvider)
@@ -37,20 +38,27 @@ namespace PrintFarmManagement
                     var modelWeight = model.GetAttributeValue<int?>(U1_Model.Fields.U1_ModelWeightG);
                     var modelStatus = model.GetAttributeValue<OptionSetValue>(U1_Model.Fields.U1_ModelStatus);
 
-                    if(modelStatus.Value != (int)U1_ModelStatus.Printing)
+                    if (modelStatus == null || modelStatus.Value != (int)U1_ModelStatus.Printing)
                     {
                         return;
                     }
 
-                    if (modelWeight <= 0 || modelWeight == null)
+                    if (modelWeight == null || modelWeight <= 0)
                     {
                         tracer.Trace("Material weight is not available or less than or equal to zero.");
                         return;
                     }
 
-                    var material = Extentions.GetMaterial(service, model.Id);
+                    var material = Services.GetMaterial(service, model.Id);
+
+                    if (material == null)
+                    {
+                        throw new InvalidPluginExecutionException("Error: There is no material attached to the model. Assign a coil before printing!");
+                    }
+
                     var materialWeight = material.GetAttributeValue<int?>(U1_MaterialsPool.Fields.U1_InitialWeightG);
-                    if (materialWeight <= 0 || materialWeight == null)
+
+                    if (materialWeight == null || materialWeight <= 0)
                     {
                         throw new InvalidPluginExecutionException("Error: There is no material attached to the model. Assign a coil before printing!");
                     }
@@ -59,8 +67,8 @@ namespace PrintFarmManagement
                     {
                         throw new InvalidPluginExecutionException("Material weight is less than the model weight. Please add more material to the pool.");
                     }
-                    tracer.Trace("End of PluginName - {0}", DateTime.UtcNow);
 
+                    tracer.Trace("End of PluginName - {0}", DateTime.UtcNow);
                 }
                 catch (InvalidPluginExecutionException)
                 {

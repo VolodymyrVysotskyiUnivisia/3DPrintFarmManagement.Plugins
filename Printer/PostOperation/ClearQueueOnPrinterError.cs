@@ -5,8 +5,6 @@ using PrintFarmManagement.Shared.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace PrintFarmManagement
 {
@@ -37,7 +35,7 @@ namespace PrintFarmManagement
                     var printer = Extentions.GetMergedEntity(entity, context, PreImageName);
                     var printerStatus = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_PrinterStatus);
 
-                    if (printerStatus.Value != (int)CRA2A_PrinterStatus.Error)
+                    if (printerStatus == null || printerStatus.Value != (int)CRA2A_PrinterStatus.Error)
                     {
                         return;
                     }
@@ -88,12 +86,18 @@ namespace PrintFarmManagement
                 }
                 }
             };
+
             return service.RetrieveMultiple(query).Entities.ToList();
         }
         private Entity FindFreeSimilarPrinter(IOrganizationService service, Entity printer)
         {
             var bedSize = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_BedSize);
             var supportsmulticolor = printer.GetAttributeValue<bool>(U1_Printer.Fields.U1_SupportsMultiColor);
+
+            if (bedSize == null)
+            {
+                return null;
+            }
             QueryExpression query = new QueryExpression(U1_Printer.EntityLogicalName)
             {
                 Criteria = new FilterExpression(LogicalOperator.And)

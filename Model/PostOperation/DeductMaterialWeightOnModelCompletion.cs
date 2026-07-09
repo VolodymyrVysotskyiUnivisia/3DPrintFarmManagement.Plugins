@@ -1,7 +1,7 @@
 ﻿using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Extensions;
-using Microsoft.Xrm.Sdk.Query;
 using PrintFarmManagement.Shared.Helpers;
+using PrintFarmManagement.Shared.Services;
 using System;
 
 namespace PrintFarmManagement
@@ -35,7 +35,7 @@ namespace PrintFarmManagement
                     var modelStatus = model.GetAttributeValue<OptionSetValue>(U1_Model.Fields.U1_ModelStatus);
                     var isMultiColor = model.GetAttributeValue<bool>(U1_Model.Fields.U1_IsMultiColor);
 
-                    if (modelStatus.Value != (int)U1_ModelStatus.Completed)
+                    if (modelStatus == null || modelStatus.Value != (int)U1_ModelStatus.Completed)
                     {
                         tracer.Trace("Model status is not completed. Exiting plugin.");
                         return;
@@ -48,15 +48,24 @@ namespace PrintFarmManagement
                     }
 
                     var modelWeight = model.GetAttributeValue<int?>(U1_Model.Fields.U1_ModelWeightG);
-                    if (modelWeight <= 0 || modelWeight == null)
+
+                    if (modelWeight == null || modelWeight <= 0)
                     {
                         tracer.Trace("Model weight is less than or equal to zero or null. Exiting plugin.");
                         return;
                     }
 
-                    var material = Extentions.GetMaterial(service, model.Id);
+                    var material = Services.GetMaterial(service, model.Id);
+
+                    if (material == null)
+                    {
+                        tracer.Trace("Associated material record not found. Exiting plugin.");
+                        return;
+                    }
+
                     var materialWeight = material.GetAttributeValue<int?>(U1_MaterialsPool.Fields.U1_InitialWeightG);
-                    if(materialWeight <= 0 || materialWeight == null)
+
+                    if (materialWeight == null || materialWeight <= 0)
                     {
                         tracer.Trace("Material weight is less than or equal to zero or null. Exiting plugin.");
                         return;
@@ -64,9 +73,6 @@ namespace PrintFarmManagement
 
                     material[U1_MaterialsPool.Fields.U1_InitialWeightG] = materialWeight - modelWeight;
                     service.Update(material);
-
-
-
 
                     tracer.Trace("End of PluginName - {0}", DateTime.UtcNow);
                 }
