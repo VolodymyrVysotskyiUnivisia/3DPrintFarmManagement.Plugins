@@ -20,6 +20,7 @@ namespace PrintFarmManagement
             var context = serviceProvider.Get<IPluginExecutionContext>();
             var serviceFactory = serviceProvider.Get<IOrganizationServiceFactory>();
             var service = serviceFactory.CreateOrganizationService(context.UserId);
+
             if (context.InputParameters.Contains(Constants.Target) && context.InputParameters[Constants.Target] is Entity)
             {
                 var entity = (Entity)context.InputParameters[Constants.Target];
@@ -36,12 +37,14 @@ namespace PrintFarmManagement
 
                     var model = Extentions.GetMergedEntity(entity, context, PreImageName);
                     var modelStatus = model.GetAttributeValue<OptionSetValue>(U1_Model.Fields.U1_ModelStatus);
-                    if (modelStatus.Value != (int)U1_ModelStatus.Printing)
+
+                    if (modelStatus == null || modelStatus.Value != (int)U1_ModelStatus.Printing)
                     {
                         return;
                     }
 
                     var printerRef = model.GetAttributeValue<EntityReference>(U1_Model.Fields.U1_Printer);
+
                     if (printerRef == null)
                     {
                         tracer.Trace("The model is not bound to any printer. Nothing to update.");
@@ -49,7 +52,6 @@ namespace PrintFarmManagement
                     }
 
                     var printer = GetPrinterById(service, printerRef.Id);
-                    var printerStatus = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_PrinterStatus);
 
                     if (printer == null)
                     {
@@ -57,7 +59,9 @@ namespace PrintFarmManagement
                         return;
                     }
 
-                    if (printerStatus.Value == (int)CRA2A_PrinterStatus.Busy)
+                    var printerStatus = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_PrinterStatus);
+
+                    if (printerStatus != null && printerStatus.Value == (int)CRA2A_PrinterStatus.Busy)
                     {
                         tracer.Trace("Printer is Busy");
                         entity[U1_Model.Fields.U1_ModelStatus] = new OptionSetValue((int)U1_ModelStatus.InQueue);

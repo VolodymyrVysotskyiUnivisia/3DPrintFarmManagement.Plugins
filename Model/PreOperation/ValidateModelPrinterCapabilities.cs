@@ -42,6 +42,12 @@ namespace PrintFarmManagement
                     var size = model.GetAttributeValue<OptionSetValue>(U1_Model.Fields.U1_Size);
                     var isMultiColor = model.GetAttributeValue<bool>(U1_Model.Fields.U1_IsMultiColor);
 
+                    if (size == null)
+                    {
+                        tracer.Trace("The size is not specified, no verification is required. Entrance.");
+                        return;
+                    }
+
                     if (printerRef == null)
                     {
                         tracer.Trace("The printer is not specified, no verification is required. Entrance.");
@@ -49,9 +55,19 @@ namespace PrintFarmManagement
                     }
 
                     Entity printerRecord = GetPrinterById(service, printerRef.Id);
+                    if (printerRecord == null)
+                    {
+                        tracer.Trace("Referenced printer record not found: {0}", printerRef.Id);
+                        return;
+                    }
+
                     var printerSupportsColor = printerRecord.GetAttributeValue<bool>(U1_Printer.Fields.U1_SupportsMultiColor);
                     var printerBedSize = printerRecord.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_BedSize);
-                    tracer.Trace("Printer supports multi-color: {0}", printerSupportsColor);
+
+                    if (printerBedSize == null)
+                    {
+                        throw new InvalidPluginExecutionException("Error: The selected printer does not have a defined bed size!");
+                    }
 
                     if (isMultiColor == true && printerSupportsColor == false)
                     {

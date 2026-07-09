@@ -34,7 +34,7 @@ namespace PrintFarmManagement
                     var model = Extentions.GetMergedEntity(entity, context, SyncPrinterStatusOnModelUpdatePreImage);
                     var modelStatus = model.GetAttributeValue<OptionSetValue>(U1_Model.Fields.U1_ModelStatus);
 
-                    if (modelStatus.Value != (int)U1_ModelStatus.Printing
+                    if (modelStatus == null || modelStatus.Value != (int)U1_ModelStatus.Printing
                         && modelStatus.Value != (int)U1_ModelStatus.Completed)
                     {
                         return;

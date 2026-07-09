@@ -1,16 +1,9 @@
-﻿using Base;
-using Microsoft.Xrm.Sdk;
+﻿using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Extensions;
 using Microsoft.Xrm.Sdk.Query;
 using PrintFarmManagement.Shared.Helpers;
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace PrintFarmManagement
 {
@@ -41,12 +34,13 @@ namespace PrintFarmManagement
 
                     tracer.Trace("Printer Status: {0}", printerStatus?.Value);
 
-                    if (printerStatus.Value != (int)CRA2A_PrinterStatus.Free)
+                    if (printerStatus == null || printerStatus.Value != (int)CRA2A_PrinterStatus.Free)
                     {
                         return;
                     }
 
                     var nextModel = GetNextModelFromQueue(service, printer.Id);
+
                     if (nextModel == null)
                     {
                         return;

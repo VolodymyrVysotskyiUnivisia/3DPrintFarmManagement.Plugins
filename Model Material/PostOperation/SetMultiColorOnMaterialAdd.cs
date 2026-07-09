@@ -34,16 +34,26 @@ namespace PrintFarmManagement
 
                     var modelMaterial = Extentions.GetMergedEntity(entity, context, PreImageEntity);
                     var modelRef = modelMaterial.GetAttributeValue<EntityReference>(U1_ModelMaterial.Fields.U1_Model);
+                    
+                    if (modelRef == null)
+                    {
+                        tracer.Trace("Model reference is not present on ModelMaterial: {0}", modelMaterial.Id);
+                        return;
+                    }
 
                     var model = service.Retrieve(modelRef.LogicalName, modelRef.Id, new ColumnSet(false));
+
+                    if (model == null)
+                    {
+                        tracer.Trace("Referenced model not found: {0}", modelRef.Id);
+                        return;
+                    }
 
                     if (GetCountRelatedMaterials(service, modelRef) > 1)
                     {
                         model[U1_Model.Fields.U1_IsMultiColor] = true;
                         service.Update(model);
                     }
-
-
 
                     tracer.Trace("End of PluginName - {0}", DateTime.UtcNow);
                 }

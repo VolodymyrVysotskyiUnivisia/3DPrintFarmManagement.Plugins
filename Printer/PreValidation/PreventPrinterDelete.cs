@@ -37,7 +37,7 @@ namespace PrintFarmManagement
                     var printerStatus = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_PrinterStatus);
                     tracer.Trace("Printer Status: {0}", printerStatus?.Value);
 
-                    if (printerStatus.Value == (int)CRA2A_PrinterStatus.Busy || GetModelCountInQueue(service, printer.Id) > 0)
+                    if ((printerStatus != null && printerStatus.Value == (int)CRA2A_PrinterStatus.Busy) || GetModelCountInQueue(service, printer.Id) > 0)
                     {
                         tracer.Trace("Block.");
                         throw new InvalidPluginExecutionException("Stop! Cannot delete a printer that is currently running or has models in the queue. Cancel all orders first.");
@@ -69,8 +69,8 @@ namespace PrintFarmManagement
                     }
                 },
             };
-            EntityCollection result = service.RetrieveMultiple(query);
-            return result.Entities.Count;
+
+            return service.RetrieveMultiple(query).Entities.Count;
         }
     }
 }

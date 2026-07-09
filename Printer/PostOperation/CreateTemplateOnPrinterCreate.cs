@@ -36,6 +36,11 @@ namespace PrintFarmManagement
                     var printerSize = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_BedSize);
                     var printeIsMultiColor = printer.GetAttributeValue<bool>(U1_Printer.Fields.U1_SupportsMultiColor);
 
+                    if (printerName == null || printerSize == null)
+                    {
+                        throw new InvalidPluginExecutionException("Printer name, size, or multi-color support information is missing.");
+                    }
+
                     var template = new Entity(U1_Template.EntityLogicalName);
 
                     template[U1_Printer.Fields.U1_Name] = printerName;
