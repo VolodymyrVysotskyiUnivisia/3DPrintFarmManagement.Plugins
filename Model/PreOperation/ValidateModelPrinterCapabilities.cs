@@ -58,7 +58,8 @@ namespace PrintFarmManagement
                         tracer.Trace("Validation Failed: Multi-color mismatch.");
                         throw new InvalidPluginExecutionException("Error: The model requires multi-color printing, but the selected printer does not support it!");
                     }
-                    if (size.Value > printerBedSize.Value)
+
+                    if (size.Value != printerBedSize.Value)
                     {
                         tracer.Trace("Validation Failed: Size mismatch.");
                         throw new InvalidPluginExecutionException("Error: The size of the model exceeds the dimensions of the bed of the selected printer!");

@@ -26,9 +26,10 @@ namespace PrintFarmManagement
                     tracer.Trace("Start of PreventPrinterDelete - {0}", DateTime.UtcNow);
 
                     var printer = context.PreEntityImages[PreImagePrinter];
-                    var statusCode = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.StatusCode);
+                    var printerStatus = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_PrinterStatus);
+                    tracer.Trace("Printer Status: {0}", printerStatus?.Value);
 
-                    if (statusCode.Value == (int)U1_Printer_StatusCode.Busy || GetModelCountInQueue(service, printer.Id) > 0)
+                    if (printerStatus.Value == (int)CRA2A_PrinterStatus.Busy || GetModelCountInQueue(service, printer.Id) > 0)
                     {
                         tracer.Trace("Block.");
                         throw new InvalidPluginExecutionException("Stop! Cannot delete a printer that is currently running or has models in the queue. Cancel all orders first.");
@@ -56,7 +57,7 @@ namespace PrintFarmManagement
                 {
                     Conditions ={
                         new ConditionExpression(U1_Model.Fields.U1_Printer, ConditionOperator.Equal, printerId),
-                        new ConditionExpression(U1_Model.Fields.StatusCode, ConditionOperator.Equal, (int)U1_Model_StatusCode.InQueue)
+                        new ConditionExpression(U1_Model.Fields.U1_ModelStatus, ConditionOperator.Equal, (int)U1_ModelStatus.InQueue)
                     }
                 },
             };

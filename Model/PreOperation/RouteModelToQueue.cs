@@ -35,8 +35,8 @@ namespace PrintFarmManagement
                     tracer.Trace("Start of PluginName - {0}", DateTime.UtcNow);
 
                     var model = Extentions.GetMergedEntity(entity, context, PreImageName);
-                    var status = model.GetAttributeValue<OptionSetValue>(U1_Model.Fields.StatusCode);
-                    if (status.Value != (int)U1_Model_StatusCode.Printing)
+                    var modelStatus = model.GetAttributeValue<OptionSetValue>(U1_Model.Fields.U1_ModelStatus);
+                    if (modelStatus.Value != (int)U1_ModelStatus.Printing)
                     {
                         return;
                     }
@@ -49,7 +49,7 @@ namespace PrintFarmManagement
                     }
 
                     var printer = GetPrinterById(service, printerRef.Id);
-                    var printerStatus = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.StatusCode);
+                    var printerStatus = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_PrinterStatus);
 
                     if (printer == null)
                     {
@@ -57,13 +57,13 @@ namespace PrintFarmManagement
                         return;
                     }
 
-                    if (printerStatus.Value == (int)U1_Printer_StatusCode.Busy)
+                    if (printerStatus.Value == (int)CRA2A_PrinterStatus.Busy)
                     {
                         tracer.Trace("Printer is Busy");
-                        entity[U1_Model.Fields.StatusCode] = new OptionSetValue((int)U1_Model_StatusCode.InQueue);
+                        entity[U1_Model.Fields.U1_ModelStatus] = new OptionSetValue((int)U1_ModelStatus.InQueue);
                         entity[U1_Model.Fields.U1_QueuedOn] = DateTime.Now;
 
-                        tracer.Trace("status Id: {0}", entity.GetAttributeValue<OptionSetValue>(U1_Model.Fields.StatusCode).Value.ToString());
+                        tracer.Trace("status Id: {0}", entity.GetAttributeValue<OptionSetValue>(U1_Model.Fields.U1_ModelStatus).Value.ToString());
                     }
 
                     tracer.Trace("End of PluginName - {0}", DateTime.UtcNow);
@@ -81,7 +81,7 @@ namespace PrintFarmManagement
             var printer = service.Retrieve(
                         U1_Printer.EntityLogicalName,
                         printerId,
-                        new ColumnSet(U1_Printer.Fields.StatusCode)
+                        new ColumnSet(U1_Printer.Fields.U1_PrinterStatus)
                         );
             return printer;
         }

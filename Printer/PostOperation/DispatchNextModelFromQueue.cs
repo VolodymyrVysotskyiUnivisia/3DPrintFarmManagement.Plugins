@@ -37,9 +37,11 @@ namespace PrintFarmManagement
 
                     tracer.Trace("Start of PluginName - {0}", DateTime.UtcNow);
                     var printer = Extentions.GetMergedEntity(entity, context, PreImageName);
-                    var statusCode = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.StatusCode);
+                    var printerStatus = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_PrinterStatus);
 
-                    if (statusCode.Value != (int)U1_Printer_StatusCode.Free)
+                    tracer.Trace("Printer Status: {0}", printerStatus?.Value);
+
+                    if (printerStatus.Value != (int)CRA2A_PrinterStatus.Free)
                     {
                         return;
                     }
@@ -53,7 +55,7 @@ namespace PrintFarmManagement
                     var finalModel = new U1_Model
                     {
                         Id = nextModel.Id,
-                        StatusCode = U1_Model_StatusCode.Printing
+                        U1_ModelStatus = U1_ModelStatus.Printing
                     };
 
                     service.Update(finalModel);
@@ -77,7 +79,7 @@ namespace PrintFarmManagement
                 {
                     Conditions = {
                      new ConditionExpression(U1_Model.Fields.U1_Printer,ConditionOperator.Equal,printerId),
-                     new ConditionExpression(U1_Model.Fields.StatusCode, ConditionOperator.Equal,(int)U1_Model_StatusCode.InQueue)
+                     new ConditionExpression(U1_Model.Fields.U1_ModelStatus, ConditionOperator.Equal,(int)U1_ModelStatus.InQueue)
                     }
                 },
                 Orders = {
@@ -85,8 +87,7 @@ namespace PrintFarmManagement
                     }
             };
 
-            EntityCollection result = service.RetrieveMultiple(query);
-            return result.Entities.FirstOrDefault();
+            return service.RetrieveMultiple(query).Entities.FirstOrDefault();
         }
     }
 }

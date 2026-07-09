@@ -32,15 +32,10 @@ namespace PrintFarmManagement
                 try
                 {
                     var model = Extentions.GetMergedEntity(entity, context, SyncPrinterStatusOnModelUpdatePreImage);
-                    var statusCode = model.GetAttributeValue<OptionSetValue>(U1_Model.Fields.StatusCode);
+                    var modelStatus = model.GetAttributeValue<OptionSetValue>(U1_Model.Fields.U1_ModelStatus);
 
-                    if (statusCode == null)
-                    {
-                        return;
-                    }
-
-                    if (statusCode.Value != (int)U1_Model_StatusCode.Printing
-                        && statusCode.Value != (int)U1_Model_StatusCode.Completed)
+                    if (modelStatus.Value != (int)U1_ModelStatus.Printing
+                        && modelStatus.Value != (int)U1_ModelStatus.Completed)
                     {
                         return;
                     }
@@ -54,13 +49,13 @@ namespace PrintFarmManagement
 
                     var printerToUpdate = new Entity(printerRef.LogicalName, printerRef.Id);
 
-                    if (statusCode.Value == (int)U1_Model_StatusCode.Printing)
+                    if (modelStatus.Value == (int)U1_ModelStatus.Printing)
                     {
-                        printerToUpdate[U1_Printer.Fields.StatusCode] = new OptionSetValue((int)U1_Printer_StatusCode.Busy);
+                        printerToUpdate[U1_Printer.Fields.U1_PrinterStatus] = new OptionSetValue((int)CRA2A_PrinterStatus.Busy);
                     }
-                    else if (statusCode.Value == (int)U1_Model_StatusCode.Completed)
+                    else if (modelStatus.Value == (int)U1_ModelStatus.Completed)
                     {
-                        printerToUpdate[U1_Printer.Fields.StatusCode] = new OptionSetValue((int)U1_Printer_StatusCode.Free);
+                        printerToUpdate[U1_Printer.Fields.U1_PrinterStatus] = new OptionSetValue((int)CRA2A_PrinterStatus.Free);
                     }
 
                     service.Update(printerToUpdate);
@@ -81,10 +76,6 @@ namespace PrintFarmManagement
 
                     throw new InvalidPluginExecutionException(Constants.UnexpectedErrorMassage);
                 }
-            }
-            else
-            {
-                tracer.Trace("SKIP: Context InputParameters does not contain 'Target' or it is not of type Entity.");
             }
         }
     }
