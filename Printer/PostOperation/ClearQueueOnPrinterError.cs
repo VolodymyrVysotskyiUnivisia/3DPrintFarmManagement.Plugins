@@ -4,6 +4,7 @@ using Microsoft.Xrm.Sdk.Query;
 using PrintFarmManagement.Shared.Helpers;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 namespace PrintFarmManagement
@@ -46,16 +47,21 @@ namespace PrintFarmManagement
                     {
                         return;
                     }
-
+                    //------------------------------
                     var freeSimilarPrinter = FindFreeSimilarPrinter(service, printer);
-
                     if (freeSimilarPrinter == null)
                     {
-                        throw new InvalidPluginExecutionException("No free similar printer found. Please check the printer status and try again.");
+                        freeSimilarPrinter = FindSimilarPrinterWithSmallestQueue(service, tracer, printer);
+                        tracer.Trace("Best similar printer with smallest queue found: {0}", freeSimilarPrinter?.Id);
+                        // function which must find the same printer but with the smallest queue
+                    }
+                    else
+                    {
+                        throw new InvalidPluginExecutionException("No free similar printer found. Please check the system for available resources.");
                     }
 
-                    freeSimilarPrinter[U1_Printer.Fields.U1_PrinterStatus] = new OptionSetValue((int)CRA2A_PrinterStatus.Busy);
-                    service.Update(freeSimilarPrinter);
+                    //freeSimilarPrinter[U1_Printer.Fields.U1_PrinterStatus] = new OptionSetValue((int)CRA2A_PrinterStatus.Busy);
+                    //service.Update(freeSimilarPrinter);
 
                     foreach (var model in modelsInQueue)
                     {
@@ -111,6 +117,49 @@ namespace PrintFarmManagement
             };
 
             return service.RetrieveMultiple(query).Entities.FirstOrDefault();
+        }
+
+        private Entity FindSimilarPrinterWithSmallestQueue(IOrganizationService service, ITracingService tracer, Entity printer)
+        {
+            var bedSize = printer.GetAttributeValue<OptionSetValue>(U1_Printer.Fields.U1_BedSize);
+            var supportsmulticolor = printer.GetAttributeValue<bool>(U1_Printer.Fields.U1_SupportsMultiColor);
+
+            if (bedSize == null)
+            {
+                return null;
+            }
+
+            QueryExpression printerQuery = new QueryExpression(U1_Printer.EntityLogicalName)
+            {
+                Criteria = new FilterExpression(LogicalOperator.And)
+                {
+                    Conditions ={
+                    new ConditionExpression(U1_Printer.Fields.U1_PrinterStatus, ConditionOperator.NotEqual, (int)CRA2A_PrinterStatus.Error),
+                    new ConditionExpression(U1_Printer.Fields.U1_BedSize, ConditionOperator.Equal, bedSize.Value),
+                    new ConditionExpression(U1_Printer.Fields.U1_SupportsMultiColor, ConditionOperator.Equal, supportsmulticolor),
+                }
+                }
+            };
+
+            var printers = service.RetrieveMultiple(printerQuery).Entities.ToList();
+            var printerIds = printers.Select(p => p.Id).ToList();
+            QueryExpression modelQuer = new QueryExpression(U1_Model.EntityLogicalName)
+            {
+                Criteria = new FilterExpression(LogicalOperator.And)
+                {
+                    Conditions ={
+                    new ConditionExpression(U1_Model.Fields.U1_ModelStatus, ConditionOperator.Equal, (int)U1_ModelStatus.InQueue),
+                    new ConditionExpression(U1_Model.Fields.U1_Printer, ConditionOperator.In, printerIds.Cast<object>().ToArray())
+                }
+                }
+            };
+            var modelsInQueue = service.RetrieveMultiple(modelQuer).Entities.ToList();
+            Dictionary<Guid, int> queueSizes = modelsInQueue
+                .GroupBy(m => m.GetAttributeValue<EntityReference>(U1_Model.Fields.U1_Printer)?.Id ?? Guid.Empty)
+                .ToDictionary(g => g.Key, g => g.Count());
+            return printers
+                .OrderBy(p => queueSizes.ContainsKey(p.Id) ? queueSizes[p.Id] : 0)
+                .FirstOrDefault();  
         }
     }
 }
