@@ -48,7 +48,7 @@ namespace PrintFarmManagement
                     {
                         return;
                     }
-                    //------------------------------
+
                     var freeSimilarPrinter = FindFreeSimilarPrinter(service, printer);
 
                     if (freeSimilarPrinter != null)
