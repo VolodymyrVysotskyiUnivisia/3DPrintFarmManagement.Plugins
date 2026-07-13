@@ -14,7 +14,7 @@ namespace PrintFarmManagement
 
         public void Execute(IServiceProvider serviceProvider)
         {
-            // Order - 1
+            // Order - 10
             // Message - Update
             // Stage - Post-Operation (40)
             // Trigger fields - statuscode
@@ -53,7 +53,7 @@ namespace PrintFarmManagement
                     {
                         printerToUpdate[U1_Printer.Fields.U1_PrinterStatus] = new OptionSetValue((int)CRA2A_PrinterStatus.Busy);
                     }
-                    else if (modelStatus.Value == (int)U1_ModelStatus.Completed)
+                    else if (modelStatus.Value == (int)U1_ModelStatus.Completed || modelStatus.Value == (int)U1_ModelStatus.Cancelled)
                     {
                         printerToUpdate[U1_Printer.Fields.U1_PrinterStatus] = new OptionSetValue((int)CRA2A_PrinterStatus.Free);
                     }
