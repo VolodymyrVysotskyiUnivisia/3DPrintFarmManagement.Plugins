@@ -26,7 +26,7 @@ namespace PrintFarmManagement
                 var entity = (Entity)context.InputParameters[Constants.Target];
                 try
                 {
-                    // Order - 1
+                    // Order - 20
                     // Message - Create, Update
                     // Stage - Pre-Operation (20)
                     // Trigger fields (Update) - statuscode, u1_printer

@@ -23,7 +23,7 @@ namespace PrintFarmManagement
             {
                 try
                 {
-                    // Order - 1
+                    // Order - 10
                     // Message - Delete
                     // Stage - Pre-Validation (10)
                     // Trigger fields - None (Delete operation executes on the entire record destruction)
